@@ -1,0 +1,108 @@
+{
+  "name": "simple-browser",
+  "version": "0.1.0",
+  "description": "Minimal Electron web browser with address bar and controls.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^25.0.0"
+  },
+  "author": "",
+  "license": "MIT"
+}
+const { app, BrowserWindow } = require('electron');
+const path = require('path');
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    }
+  });
+
+  win.loadFile('index.html');
+}
+
+app.whenReady().then(createWindow);
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
+
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+});
+const { contextBridge } = require('electron');
+
+contextBridge.exposeInMainWorld('api', {
+  // Minimal bridge; could add more safe APIs if needed
+});
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https: 'unsafe-inline' 'unsafe-eval'">
+  <title>Simple Browser</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="controls">
+    <button id="back">◀</button>
+    <button id="forward">▶</button>
+    <button id="reload">⟳</button>
+    <input id="url" type="text" placeholder="https://example.com">
+    <button id="go">Go</button>
+  </div>
+  <webview id="webview" src="https://example.com" style="flex:1" partition="persist:webview"></webview>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
+const webview = document.getElementById('webview');
+const back = document.getElementById('back');
+const forward = document.getElementById('forward');
+const reload = document.getElementById('reload');
+const urlInput = document.getElementById('url');
+const go = document.getElementById('go');
+
+back.addEventListener('click', () => { if (webview.canGoBack()) webview.goBack(); });
+forward.addEventListener('click', () => { if (webview.canGoForward()) webview.goForward(); });
+reload.addEventListener('click', () => webview.reload());
+
+go.addEventListener('click', () => {
+  let url = urlInput.value.trim();
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  webview.loadURL(url);
+});
+
+// update url bar when navigation occurs
+webview.addEventListener('did-navigate-in-page', (e) => urlInput.value = e.url);
+webview.addEventListener('did-navigate', (e) => urlInput.value = e.url);
+
+// set initial url
+webview.addEventListener('dom-ready', () => {
+  urlInput.value = webview.getURL();
+});
+html,body{height:100%;margin:0;display:flex;flex-direction:column}
+#controls{display:flex;padding:6px;gap:6px;background:#f3f3f3}
+#url{flex:1;padding:6px}
+webview{height:calc(100% - 46px)}
+# Simple Browser (Electron)
+
+Minimal Electron-based web browser with an address bar and navigation controls. You can open any site including Discord Web.
+
+Prerequisites
+- Node.js (16+)
+
+Install and run
+
+```powershell
+cd C:\Users\Public\simple-browser
+npm install
+npm start
